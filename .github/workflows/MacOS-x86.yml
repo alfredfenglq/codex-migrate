@@ -1,0 +1,30 @@
+name: Build macOS x86_64
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build release binaries
+        run: cargo build --release --features gui --bins
+
+      - name: Package macOS app
+        run: |
+          chmod +x ./scripts/package-macos.sh
+          ./scripts/package-macos.sh
+          mkdir -p out
+          find . -maxdepth 3 -name "*.app" -exec cp -R {} out/ \;
+          find . -maxdepth 3 -name "*.zip" -exec cp {} out/ \;
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: codex-migrate-macos-x86_64
+          path: out/
